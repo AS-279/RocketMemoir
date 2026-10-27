@@ -19,6 +19,11 @@ db.executescript(
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         origin     TEXT DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS file_info (
+    owner   PRIMARY KEY TEXT,
+    path    PRIMARY KEY TEXT NOT NULL
+    );
 """
 )
 

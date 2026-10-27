@@ -13,6 +13,7 @@ class root(ct.CTk):
         super().__init__()
         self.title("RocketMemoir Main Window")
         self.geometry('720x500')
+        self.minsize(720, 500)
         self.attributes('-topmost', False)
         self.titleFocus = ct.CTkLabel(
             self, 
@@ -46,10 +47,10 @@ class root(ct.CTk):
 class Login(ct.CTkToplevel):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.geometry("250x300")
+        self.geometry("275x300")
         self.bar=ct.CTkLabel(self, text="Testing Login")
         self.title("")
-        self.minsize(250, 300)
+        self.minsize(275, 300)
         self.user_entry = ct.CTkEntry(self, placeholder_text="Username...", width=150, height=35)
         self.user_entry.pack(pady=10)
         self.pw_entry = ct.CTkEntry(self, placeholder_text="Password...", show="*", width=150, height=35)
@@ -60,6 +61,8 @@ class Login(ct.CTkToplevel):
 
         self.button_login = ct.CTkButton(self, text="Login", command=self.authentication)
         self.button_login.pack(pady=5)
+        self.delete_b = ct.CTkButton(self, text = "Delete Account (cosmetic for now)", fg_color="red", hover_color="orange")
+        self.delete_b.pack(pady=5)
 
         self.curstate = ct.CTkLabel(self, text=" ")
         self.curstate.pack(pady=5)
