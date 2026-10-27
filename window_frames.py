@@ -93,6 +93,5 @@ class Login(ct.CTkToplevel):
 #Session window where a user will type
 
 
-
 #----------- Account Page Window
 #Window where the user can view their personal files and scores 
