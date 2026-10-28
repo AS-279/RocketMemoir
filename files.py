@@ -1,7 +1,7 @@
 from pathlib import Path
 import accounts
 
-
+file_limit = 5
 loaded_files_for_user = []
 folder_path = Path('FL')
 test_file = [file.name for file in folder_path.glob('*.txt')]
@@ -18,7 +18,6 @@ def file_allowance(f, u)->int:
         return 1
 
     
-
     
 
 
