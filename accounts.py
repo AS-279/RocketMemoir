@@ -29,10 +29,12 @@ info_tables = [
 
 db = sqlite3.connect("info.db")
 cursor = db.cursor()
-Curr_accounts = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
 
 for tables in info_tables:
     cursor.execute(tables)
+Curr_accounts = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
 
 def del_lookup():
     pass
