@@ -2,10 +2,10 @@ from pathlib import Path
 import accounts
 
 file_limit = 5
-loaded_files_for_user = []
 folder_path = Path('FL')
 test_file = [file.name for file in folder_path.glob('*.txt')]
 
+default_sessfiles = [file.name for file in folder_path.glob('*.txt')]
 
 
 #IDEA: Function searches the tables for all files under the user. 
@@ -17,8 +17,7 @@ def file_allowance(f, u)->int:
         print("No such file found under this user, presumedly")
         return 1
 
-    
-    
+
 
 
 
@@ -29,5 +28,5 @@ def file_allowance(f, u)->int:
 #god.close()
 
 
-default_sessfiles = [file.name for file in folder_path.glob('*.txt')]
+
 

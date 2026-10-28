@@ -5,6 +5,9 @@ import files
 AccountLim = 2
 FileLimit = None
 
+
+
+
 info_tables = [
     """CREATE TABLE IF NOT EXISTS users (
         username   TEXT PRIMARY KEY DEFAULT 'ALL',
@@ -22,11 +25,19 @@ info_tables = [
     );"""  
 ]
 
+
+
 db = sqlite3.connect("info.db")
 cursor = db.cursor()
+Curr_accounts = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
 for tables in info_tables:
     cursor.execute(tables)
+
+def del_lookup():
+    pass
+
+
 
 def reg_att(u,p)->int:
     hashed_pw = bcrypt.hashpw(p.encode(), bcrypt.gensalt())
