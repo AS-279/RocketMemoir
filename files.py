@@ -1,10 +1,9 @@
 from pathlib import Path
 import accounts
 
-file_limit = 5
+file_limit = 3
 folder_path = Path('FL')
 test_file = [file.name for file in folder_path.glob('*.txt')]
-
 default_sessfiles = [file.name for file in folder_path.glob('*.txt')]
 
 
@@ -14,7 +13,7 @@ def file_allowance(f, u)->int:
     if bool(file_owner):
         return 0
     else:
-        print("No such file found under this user, presumedly")
+        print("No such file found under this user.")
         return 1
 
 
