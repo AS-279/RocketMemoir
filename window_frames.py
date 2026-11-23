@@ -4,7 +4,7 @@ import random
 
 
 Logged_in = 0
-curr_Usr = "Default"
+curr_Usr = "Default User"
 ct.set_appearance_mode("System")
 ct.set_default_color_theme("green")
 color_list = ["#13cb19", "#7f0fa8", "#f29ef7", "#0baff9", "#851933", "#d6d0ea", "#ec1364"]
@@ -16,7 +16,6 @@ class login_frame(ct.CTkFrame):
         self.loginS = loginS
         self.logoutS = logoutS
         self._fg_color=None
-        self.pack
         self.loginButton = ct.CTkButton(self, width=20, height=20, bg_color="transparent", text="Login", command=self.loginS)
         self.loginButton.pack(side="left")
         global curr_Usr
@@ -57,7 +56,10 @@ class root(ct.CTk):
         self.minsize(720, 500)
         self.attributes('-topmost', False)
 
-        self.grid_columnconfigure((0,2), weight=1, uniform="side")
+      
+        
+
+        self.grid_columnconfigure((0,2), weight=2, uniform="side")
         self.grid_columnconfigure(1, weight=0)
         self.grid_rowconfigure(0, weight=0)
         self.grid_rowconfigure(1, weight=1)
@@ -79,14 +81,14 @@ class root(ct.CTk):
         self.titleFocus.grid(row=0, column=1, padx=10,pady=15, sticky="n")
         print(curr_Usr) 
         self.protocol('WM_DELETE_WINDOW', self.on_closing) 
-        
+        self.rebuild_ui()
 
 
     def on_closing(self):
         global curr_Usr
         global Logged_in
         print(curr_Usr)
-        curr_Usr = "Default"
+        curr_Usr = "Default User"
         Logged_in = 0
         self.destroy()
 #
