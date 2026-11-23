@@ -3,95 +3,90 @@ import files, accounts, session
 import random
 
 
-Logged_in = 0
-curr_Usr = "Default User"
 ct.set_appearance_mode("System")
 ct.set_default_color_theme("green")
 color_list = ["#13cb19", "#7f0fa8", "#f29ef7", "#0baff9", "#851933", "#d6d0ea", "#ec1364"]
 
 
 class login_frame(ct.CTkFrame):
-    def __init__(self, root, loginS, logoutS):
-        super().__init__(root)
-        self.loginS = loginS
-        self.logoutS = logoutS
-        self._fg_color=None
-        self.loginButton = ct.CTkButton(self, width=20, height=20, bg_color="transparent", text="Login", command=self.loginS)
-        self.loginButton.pack(side="left")
-        global curr_Usr
-        self.userDisplay = ct.CTkLabel(self, text=f"Hello {curr_Usr}!",
-                                               font=("Helvetica", 18,"bold"), 
-                                               text_color="white"
-                                               )
+    def __init__(self, root, current_usr, loginCommand, logoutCommand):
+        super().__init__(root, fg_color=None)
+        self.loginCommand = loginCommand
+        self.logoutCommand = logoutCommand
 
-        self.userDisplay.pack(side="left")
-
-    def update_usr(self, new_user):
-        self.userDisplay.configure(text=f"Hello {new_user}!")
-                      
-
-    def LoginButtonRefresh(self):
-        global Logged_in
-        if Logged_in == 1:
-            self.loginButton.configure(
-                text="Logout",
-                fg_color="#D9534F",     
-                hover_color="#C9302C",
-                command=self.logoutS
-            )
+        if current_usr is None:
+            #aka If no user is logged in, display--
+            self.loginButton = ct.CTkButton(self, width=20, height=20, bg_color="transparent", text="Login", command=self.loginCommand)
+            self.loginButton.pack(side="left")
+            self.userLabel = ct.CTkLabel(self, text="Hello Guest!")
+            self.userLabel.pack(side="left", padx=10)
         else:
-            self.loginButton.configure(
-                text="Login",
-                fg_color = "green",
-                command=self.loginS)
+            ##aka if a user is currently logged in, display--
+            self.userLabel = ct.CTkLabel(self, text=f"Hello {current_usr}!")
+            self.userLabel.pack(side="left", padx=10)
+            self.loginButton = ct.CTkButton(self, width=20,
+                                             height=20, 
+                                             fg_color="#D9534F", 
+                                             hover_color="#C9302C", 
+                                             text="Logout", 
+                                             command=self.logoutCommand)
+            self.loginButton.pack(side="left")
+
+                    
     
 
 #-----------Base
 class root(ct.CTk):
     def __init__(self):
         super().__init__()
-        global curr_Usr
         self.title("Rocket Memoir Main Window")
         self.geometry('720x500')
         self.minsize(720, 500)
         self.attributes('-topmost', False)
-
-      
-        
-
-        self.grid_columnconfigure((0,2), weight=2, uniform="side")
-        self.grid_columnconfigure(1, weight=0)
-        self.grid_rowconfigure(0, weight=0)
-        self.grid_rowconfigure(1, weight=1)
-        self.grid_rowconfigure(2, weight=0)
-
-
-        self.logFrame = login_frame(self, loginS=self.open_LogWindow, logoutS=self.logout)
-        self.logFrame.grid(row=0, column=0, padx=10, pady=10, sticky="nw")
-        self.logWin = None
-
         self.titleFocus = ct.CTkLabel(
             self, 
             text="ROCKET MEMOIR🚀",
             font=("Helvetica", 32,"bold")
             )
-       
-        
-        
         self.titleFocus.grid(row=0, column=1, padx=10,pady=15, sticky="n")
-        print(curr_Usr) 
+
+        #Layout of Main Window
+        self.grid_columnconfigure((0,2), weight=2)
+        self.grid_columnconfigure(1, weight=0)
+        self.grid_rowconfigure(0, weight=0)
+        self.grid_rowconfigure(1, weight=1)
+        self.grid_rowconfigure(2, weight=0)
+
+        #Files,
+        self.User=None
+        self.publicFiles = ["example1.txt", "example2.txt"]
+
+
+        #Frames/UI Setting
+        self.logFrame = None
+        self.logWin = None
+        self.fileFrame = None
+        
+
+    #---- Main Functions
+        print(self.User) 
+        self.MainUiBuild()
         self.protocol('WM_DELETE_WINDOW', self.on_closing) 
-        self.rebuild_ui()
 
 
     def on_closing(self):
-        global curr_Usr
-        global Logged_in
-        print(curr_Usr)
-        curr_Usr = "Default User"
-        Logged_in = 0
-        self.destroy()
-#
+        if self.User is not None:
+            print("User Login Detected")
+            print(self.User)
+            self.User = None
+            print(self.User)
+            self.destroy()
+        else:
+            print("No User Login Detected")
+            self.destroy()
+        
+
+
     def open_LogWindow(self):
         if self.logWin is None or not self.logWin.winfo_exists():
             self.logWin = Login(self, pushback=self.usr_state)
@@ -99,19 +94,26 @@ class root(ct.CTk):
         else:
             self.logWin.focus()
 
+    def MainUiBuild(self):
+        if self.logFrame is not None:
+            self.logFrame.destroy()
+        if self.fileFrame is not None:
+            self.fileFrame.destroy()
+
+        self.logFrame = login_frame(self, current_usr=self.User, loginCommand=self.open_LogWindow, logoutCommand=self.logout)
+        self.logFrame.grid(row=0, column=0, sticky="nw", padx=10, pady=10)
+        
+
+
 
 
     def usr_state(self, usr_name):
-        self.logFrame.update_usr(usr_name)
-        self.logFrame.LoginButtonRefresh()
+        self.User = usr_name
+        self.MainUiBuild()
       
     def logout(self):
-        global curr_Usr
-        global Logged_in
-        curr_Usr = "Default"
-        Logged_in = 0
-        self.logFrame.update_usr(curr_Usr)
-        self.logFrame.LoginButtonRefresh()
+        self.User = None
+        self.MainUiBuild()
 
 
         
@@ -160,10 +162,6 @@ class Login(ct.CTkToplevel):
         pw = self.pw_entry.get().strip()
 
         if accounts.attempt_login(user,pw):
-            global Logged_in 
-            Logged_in = 1
-            global curr_Usr
-            curr_Usr = user
             self.curstate.configure(text="Login Sucess!", text_color="green")
             self.pushback(user)
             self.after(850, self.destroy)
@@ -183,12 +181,8 @@ class Login(ct.CTkToplevel):
             print("Some error has occured")
         
     def delUser_login(self):
-        global curr_Usr
-        global Logged_in
         self.This_Will_Be_Changed()
-        curr_Usr = "Default"
-        Logged_in = 0
-        self.pushback(curr_Usr)
+        self.pushback(None)
         self.destroy()
 
 
@@ -220,11 +214,10 @@ class Login(ct.CTkToplevel):
 #----------- Account Page Window
 #Window where the user can view their personal files and scores
 class Account_Window(ct.CTkToplevel):
-    def __init__(self, root, pushback):
+    def __init__(self, root, pushback, user):
         super().__init__()
-        global curr_Usr
         self.pushback = pushback
-        self.title(f"Account Page of {curr_Usr}")
+        self.title(f"{user}'s Account Page")
         self.minsize(100, 200)
 
     
