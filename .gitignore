@@ -222,3 +222,5 @@ __marimo__/
 .streamlit/secrets.toml
 wajt.py
 info.db
+www.py
+ig.py
