@@ -47,8 +47,6 @@ class fileFrame(ct.CTkScrollableFrame):
             file_button.pack(pady=5, padx=10, fill="x")
 
 
-
-   
 #-----------Base
 class root(ct.CTk):
     def __init__(self):
