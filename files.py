@@ -1,14 +1,44 @@
+from os import path
 from pathlib import Path
 import accounts
+import random
 
 file_limit = 3
 folder_path = Path('FL')
-test_file = [file.name for file in folder_path.glob('*.txt')]
 default_sessfiles = [file.name for file in folder_path.glob('*.txt')]
 
 
+
+def extrap_file_info(file_path):
+    path=Path(file_path)
+    ##stats.stize is the byte size of file.
+    if path.stats().st_size >= 1000:
+     return 1
+     
+    rawBytes = path.read_bytes()
+    text = rawBytes.decode('utf-8')
+    text = " ".join(text.split())
+
+    if len(text) < 60:
+        return 2
+    return text
+
+def pickRandomExerpt(content, PassageLength):
+    words = content.split()
+    if len(words) < PassageLength:
+        return " ".join(words)
+    
+    start = random.randint(0, len(words) - PassageLength)
+    excerpt = " ".join(words[start:start + PassageLength])
+    return excerpt
+    
+
+def readfilepath():
+    pass
+
+
 #IDEA: Function searches the tables for all files under the user. 
-def file_allowance(f, u)->int:
+def file_search(f, u)->int:
     file_owner = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_owner = ? AND file_name = ?", (u,f)).fetchall()
     if bool(file_owner):
         return 0
@@ -17,14 +47,6 @@ def file_allowance(f, u)->int:
         return 1
 
 
-
-
-
-#logic that's going to be useful later
-#god = open(folder_path.joinpath(test_file[0]),"r")
-#content = god.read()
-#print(content)
-#god.close()
 
 
 

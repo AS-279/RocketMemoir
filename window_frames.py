@@ -1,38 +1,43 @@
 import customtkinter as ct
 import files, accounts, session
-import random
+import random, time
 
 
 ct.set_appearance_mode("System")
 ct.set_default_color_theme("green")
 color_list = ["#13cb19", "#7f0fa8", "#f29ef7", "#0baff9", "#851933", "#d6d0ea", "#ec1364"]
 
-
+#----Frames
 class login_frame(ct.CTkFrame):
-    def __init__(self, root, current_usr, loginCommand, logoutCommand):
+    def __init__(self, root, current_usr, loginCommand, logoutCommand, openAccountCommand):
         super().__init__(root, fg_color=None)
         self.loginCommand = loginCommand
         self.logoutCommand = logoutCommand
+        self.openAccountCommand = openAccountCommand
+        self.userLabel = ct.CTkLabel(self, text="Hello Guest!")
+        self.AccountButton = ct.CTkButton(self, width=20, height=20, text=f"{current_usr}", command=self.openAccountCommand)
 
         if current_usr is None:
             #aka If no user is logged in, display--
             self.loginButton = ct.CTkButton(self, width=20, height=20, bg_color="transparent", text="Login", command=self.loginCommand)
             self.loginButton.pack(side="left")
-            self.userLabel = ct.CTkLabel(self, text="Hello Guest!")
             self.userLabel.pack(side="left", padx=10)
+            self.AccountButton.pack_forget()
         else:
             #aka if a user is currently logged in, display--
-            self.userLabel = ct.CTkLabel(self, text=f"Hello {current_usr}!")
-            self.userLabel.pack(side="left", padx=10)
+            #self.userLabel = ct.CTkLabel(self, text=f"Hello {current_usr}!")
+            self.userLabel.pack_forget()
+            self.AccountButton.pack(side="left", padx=10)
             self.loginButton = ct.CTkButton(self, width=20,
                                              height=20, 
                                              fg_color="#D9534F", 
                                              hover_color="#C9302C", 
                                              text="Logout", 
                                              command=self.logoutCommand)
-            self.loginButton.pack(side="left")
+            self.loginButton.pack(side="left", padx=10)
+              
 
-class fileFrame(ct.CTkScrollableFrame):
+class MW_fileFrame(ct.CTkScrollableFrame):
     def __init__(self, root, current_usr, current_Files, openCommand):
         super().__init__(root, label_text="Available Files", label_anchor="n")
         self.openCommand = openCommand
@@ -47,7 +52,20 @@ class fileFrame(ct.CTkScrollableFrame):
             file_button.pack(pady=5, padx=10, fill="x")
 
 
-#-----------Base
+class AC_fileFrame(ct.CTkScrollableFrame):
+    def __init__(self, root, current_usr, current_Files, openCommand):
+        super().__init__(root, label_text=f"{current_usr}'s Files", label_anchor="n")
+        self.openCommand = openCommand
+        self.current_usr = current_usr  
+        self.current_Files = current_Files
+
+        for file in self.current_Files:
+            file_button = ct.CTkButton(self, text=file, command=openCommand)
+            file_button.pack(pady=5, padx=10, fill="x")
+
+
+
+#-----------Windows
 class root(ct.CTk):
     def __init__(self):
         super().__init__()
@@ -80,8 +98,7 @@ class root(ct.CTk):
         self.logWin = None
         self.fileFrame = None
         self.sessionWin = None
-        self.uploadButton = ct.CTkButton(self, text="Upload a File", command=self.uploadFile)
-
+        self.accountWin = None
     #---- Main Functions
         print(self.User) 
         self.MainUiBuild()
@@ -112,6 +129,12 @@ class root(ct.CTk):
             self.sessionWin = Session(self, current_user=self.User, pushback=self.usr_state)
         else:
             self.sessionWin.focus_set()
+
+    def open_AccountWindow(self):
+        if self.accountWin is None or not self.accountWin.winfo_exists():
+            self.accountWin = AccountWindow(self, pushback1=self.MainUiBuild, pushback2=self.open_SessionWindow, user=self.User, current_Files=self.currentFiles())
+        else:
+            self.accountWin.focus_set()
         
     def MainUiBuild(self):
         if self.logFrame is not None:
@@ -119,17 +142,11 @@ class root(ct.CTk):
         if self.fileFrame is not None:
             self.fileFrame.destroy()
 
-        self.logFrame = login_frame(self, current_usr=self.User, loginCommand=self.open_LogWindow, logoutCommand=self.logout)
+        self.logFrame = login_frame(self, current_usr=self.User, loginCommand=self.open_LogWindow, logoutCommand=self.logout, openAccountCommand=self.open_AccountWindow)
         self.logFrame.grid(row=0, column=0, sticky="nw", padx=10, pady=10)
 
-        self.fileFrame = fileFrame(self, current_usr=self.User, current_Files=self.currentFiles(), openCommand=self.open_SessionWindow)
+        self.fileFrame = MW_fileFrame(self, current_usr=self.User, current_Files=self.currentFiles(), openCommand=self.open_SessionWindow)
         self.fileFrame.grid(row=1, column=1, sticky="nw", padx=10, pady=10)
-
-        if self.User is not None:
-                self.uploadButton = ct.CTkButton(self, text="Upload a File", command=self.uploadFile)
-                self.uploadButton.grid(row=2, column=1, sticky="s", padx=10, pady=10)
-        else:
-            self.uploadButton.grid_forget()
 
 
     def currentFiles(self):
@@ -147,11 +164,9 @@ class root(ct.CTk):
         self.User = None
         self.MainUiBuild()
 
-    def uploadFile(self):
-        file_path = ct.filedialog.askopenfilename(title="Select a file to upload", filetypes=[("Text files", "*.txt")])
-        print("Testing file upload Button")
-        
-#----------- Login Window
+
+
+#--Login Window
 #All the Logic on the window that pops up when you attempt login
 class Login(ct.CTkToplevel):
     def __init__(self, root, pushback):
@@ -245,23 +260,87 @@ class Login(ct.CTkToplevel):
         warning_window.warning_label2.pack(pady = 1)
         
         
-#----------- Account Page Window
+#-- Account Page Window
 #Window where the user can view their personal files and scores
-class Account_Window(ct.CTkToplevel):
-    def __init__(self, root, pushback, user):
+class AccountWindow(ct.CTkToplevel):
+    def __init__(self, root, pushback1, pushback2, user, current_Files):
         super().__init__()
-        self.pushback = pushback
         self.title(f"{user}'s Account Page")
-        self.minsize(150, 85)
+        self.minsize(350, 217)
+
+        self.pushback1 = pushback1
+        self.pushback2 = pushback2
+        self.user = user
+        self.current_Files = current_Files
+        self.ACfileFrame = AC_fileFrame(self, current_usr=self.user, current_Files=current_Files, openCommand=self.pushback2)
+        self.ACfileFrame.pack(pady=10, padx=10, fill="both")
+
+
+        self.uploadButton = ct.CTkButton(self, text="Upload a File", command=self.uploadFile)
+        self.deleteButton = ct.CTkButton(self, text="Delete a File", command=self.deleteFile)
+        self.deleteAccountButton = ct.CTkButton(self, text="Delete Account", fg_color="red", hover_color="orange")
+        self.uploadButton.pack(pady=5)
+        self.deleteButton.pack(pady=5)
+        self.deleteAccountButton.pack(pady=5)
+
+    def uploadFile(self):
+        file_path = ct.filedialog.askopenfilename(title="Select a file to upload", filetypes=[("Text files", "*.txt")])
+        if not file_path:
+            return
+
+        content = files.extrap_file_info(file_path)
+        if content == 1:
+            ct.CTkMessagebox(title="File Size Error", message="File size exceeds 1000 bytes. Please select a smaller file.", icon="warning")
+            return
+        elif content == 2:
+            ct.CTkMessagebox(title="File Content Error", message="File content is too short (less than 60 characters). Please select a longer file.", icon="warning")
+            return
+
+        files.save_FileInfo(file_path, ct.basename(file_path), content, self.User)
+        self.MainUiBuild()
+
+    def deleteFile(self):
+        file_name = ct.CTkInputDialog(title="Delete File", text="Enter the name of the file to delete:").get_input()
+        if not file_name:
+            return
+
+        result = files.file_search(file_name, self.User)
+        if result == 0:
+            accounts.cursor.execute("DELETE FROM file_info WHERE file_name = ? AND file_owner = ?", (file_name, self.User))
+            accounts.db.commit()
+            ct.CTkMessagebox(title="File Deleted", message=f"File '{file_name}' has been deleted.", icon="info")
+            self.MainUiBuild()
+        else:
+            ct.CTkMessagebox(title="File Not Found", message=f"No such file called '{file_name}' found under this user.", icon="error")
+
+    def AC_MainUiBuild(self):
+        if self.ACfileFrame is not None:
+            self.ACfileFrame.destroy()
+
+        self.ACfileFrame = AC_fileFrame(self, current_usr=self.user, current_Files=self.current_Files, openCommand=self.open_SessionWindow)
+        self.ACfileFrame.pack(pady=10, padx=10, fill="both")
+
 
     
-#----------- Session Window
+
+
+#-- Session Window
 #Session window where a user will type
 class Session(ct.CTkToplevel):
     def __init__(self, root, current_user, pushback):
         super().__init__()
         self.pushback = pushback
         self.current_user = current_user
-        self.title(f"{current_user}'s Session Window")
-        self.minsize(150, 85)
+
+        if self.current_user is not None:
+            self.title(f"{current_user}'s Session Window")
+        else:
+            self.title("Session Window")
+        self.minsize(350, 350)
         self.grab_set()
+
+        self.typingBox= ct.CTkTextbox(self, width=300, height=200)
+        self.score = ct.CTkLabel(self, text="Score: 0 WPM")
+        self.FileTitle = ct.CTkLabel(self, text="")
+        self.typingBox.pack(pady=10)
+        self.score.pack(pady=10)
