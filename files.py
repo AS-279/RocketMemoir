@@ -2,17 +2,15 @@ from os import path
 from pathlib import Path
 import accounts
 import random
-
+from tkinter import filedialog
 file_limit = 3
 folder_path = Path('FL')
 default_sessfiles = [file.name for file in folder_path.glob('*.txt')]
 
-
-
 def extrap_file_info(file_path):
     path=Path(file_path)
-    ##stats.stize is the byte size of file.
-    if path.stats().st_size >= 1000:
+    ##stat.st_size is the byte size of file.
+    if path.stat().st_size >= 1000:
      return 1
      
     rawBytes = path.read_bytes()

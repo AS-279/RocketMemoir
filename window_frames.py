@@ -1,7 +1,7 @@
 import customtkinter as ct
 import files, accounts, session
 import random, time
-
+from CTkMessagebox import CTkMessagebox as mb 
 
 ct.set_appearance_mode("System")
 ct.set_default_color_theme("green")
@@ -284,19 +284,22 @@ class AccountWindow(ct.CTkToplevel):
         self.deleteAccountButton.pack(pady=5)
 
     def uploadFile(self):
-        file_path = ct.filedialog.askopenfilename(title="Select a file to upload", filetypes=[("Text files", "*.txt")])
-        if not file_path:
+        filepath = ct.filedialog.askopenfilename(title="Select a file", 
+                                     initialdir=files.folder_path, 
+                                     filetypes=[("Text files", "*.txt")])
+
+        if not filepath:
             return
 
-        content = files.extrap_file_info(file_path)
+        content = files.extrap_file_info(filepath)
         if content == 1:
-            ct.CTkMessagebox(title="File Size Error", message="File size exceeds 1000 bytes. Please select a smaller file.", icon="warning")
+            mb(title="File Size Error", message="File size exceeds 1000 bytes. Please select a smaller file.", icon="warning")
             return
         elif content == 2:
-            ct.CTkMessagebox(title="File Content Error", message="File content is too short (less than 60 characters). Please select a longer file.", icon="warning")
+            mb(title="File Content Error", message="File content is too short (less than 60 characters). Please select a longer file.", icon="warning")
             return
 
-        files.save_FileInfo(file_path, ct.basename(file_path), content, self.User)
+        files.save_FileInfo(filepath, ct.basename(filepath), content, self.User)
         self.MainUiBuild()
 
     def deleteFile(self):
@@ -308,10 +311,10 @@ class AccountWindow(ct.CTkToplevel):
         if result == 0:
             accounts.cursor.execute("DELETE FROM file_info WHERE file_name = ? AND file_owner = ?", (file_name, self.User))
             accounts.db.commit()
-            ct.CTkMessagebox(title="File Deleted", message=f"File '{file_name}' has been deleted.", icon="info")
+            mb(title="File Deleted", message=f"File '{file_name}' has been deleted.", icon="info")
             self.MainUiBuild()
         else:
-            ct.CTkMessagebox(title="File Not Found", message=f"No such file called '{file_name}' found under this user.", icon="error")
+            mb(title="File Not Found", message=f"No such file called '{file_name}' found under this user.", icon="error")
 
     def AC_MainUiBuild(self):
         if self.ACfileFrame is not None:
