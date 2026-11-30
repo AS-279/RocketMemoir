@@ -42,20 +42,19 @@ for tables in info_tables:
 
 def save_FileInfo(file_path, file_name, file_content, user):
     if file_name == cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?", (file_name,)).fetchone():
-        print("File already exists under some user. Please choose a different file.")
+        print("This file name already exists under some user. Please choose a different file, or rename the file and try again.")
         return 1
     cursor.execute("INSERT INTO file_info (file_path, file_name, file_content, file_owner) VALUES(?,?,?,?)", (file_path, file_name, file_content, user))
+    cursor.connection.commit()
 
 
 
-def del_lookup(u,p) -> int:
-    if (attempt_login(u,p)):
+
+def delUser(u) -> int:
         cursor.execute("DELETE FROM users WHERE username = ?", (u,))
+        cursor.execute("DELETE FROM file_info WHERE file_owner = ?", (u,))
+        cursor.connection.commit()
         return 0
-    elif not attempt_login(u,p):
-        return 2
-    else:
-        return 1
 
 
 def reg_att(u,p)->int:
