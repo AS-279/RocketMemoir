@@ -9,6 +9,16 @@ ct.set_default_color_theme("green")
 color_list = ["#13cb19", "#7f0fa8", "#f29ef7", "#0baff9", "#851933", "#d6d0ea", "#ec1364"]
 
 #----Frames
+class session_Score(ct.CTkFrame):
+    def __init__(self, root):
+        super().__init__(root, fg_color=None)
+        self.typingBox= ct.CTkTextbox(self, width=300, height=200)
+        self.score = ct.CTkLabel(self, text="Score: 0 WPM")
+        self.FileTitle = ct.CTkLabel(self, text="")
+        self.typingBox.pack(pady=10)
+        self.score.pack(pady=10)
+
+
 class login_frame(ct.CTkFrame):
     def __init__(self, root, current_usr, loginCommand, logoutCommand, openAccountCommand):
         super().__init__(root, fg_color=None)
@@ -44,9 +54,6 @@ class MW_fileFrame(ct.CTkScrollableFrame):
         self.openCommand = openCommand
         self.current_usr = current_usr  
         self.current_Files = current_Files()
-
-        #if current_usr is not None:
-        #    self.current_Files = [files for filelist in self.current_Files for files in filelist]
 
         for file in self.current_Files:
             file_button = ct.CTkButton(self, text=file, command=openCommand)
@@ -90,7 +97,7 @@ class root(ct.CTk):
 
         #Files / User
         self.User=None
-        self.publicFiles = ["example1.txt", "example2.txt"]
+        self.publicFiles = []
         self.userFiles = []
 
 
@@ -143,6 +150,8 @@ class root(ct.CTk):
         if self.fileFrame is not None:
             self.fileFrame.destroy()
 
+        
+
         self.logFrame = login_frame(self, current_usr=self.User, loginCommand=self.open_LogWindow, logoutCommand=self.logout, openAccountCommand=self.open_AccountWindow)
         self.logFrame.grid(row=0, column=0, sticky="nw", padx=10, pady=10)
 
@@ -151,6 +160,7 @@ class root(ct.CTk):
 
 
     def currentFiles(self):
+        self.publicFiles = files.PublicFiles()
         if self.User is not None:
             self.userFiles = [file[0] for file in accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_owner = ?", (self.User,)).fetchall()]
             return self.userFiles + self.publicFiles 
@@ -312,8 +322,6 @@ class AccountWindow(ct.CTkToplevel):
     
 
 
-    
-
 #-- Session Window
 #Session window where a user will type
 class Session(ct.CTkToplevel):
@@ -328,9 +336,5 @@ class Session(ct.CTkToplevel):
             self.title("Session Window")
         self.minsize(350, 350)
         self.grab_set()
+        self.focus()
 
-        self.typingBox= ct.CTkTextbox(self, width=300, height=200)
-        self.score = ct.CTkLabel(self, text="Score: 0 WPM")
-        self.FileTitle = ct.CTkLabel(self, text="")
-        self.typingBox.pack(pady=10)
-        self.score.pack(pady=10)

@@ -18,15 +18,13 @@ info_tables = [
         file_content       TEXT NOT NULL,
         file_id            INT PRIMARY KEY,
         file_scores        DOUBLE,
-        file_owner         TEXT,
+        file_owner         TEXT DEFAULT 'ALL',
         CONSTRAINT fk_owner
         FOREIGN KEY(file_owner)
         REFERENCES users(username)
         ON DELETE CASCADE
     );"""  
 ]
-
-
 
 
 
