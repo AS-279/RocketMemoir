@@ -69,7 +69,9 @@ def Check_Exists(file_name):
     check = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?", (file_name,)).fetchall()
     return bool(check)
     
-
+def clear_pubFiles():
+    accounts.cursor.execute("DELETE FROM file_info WHERE file_owner = 'ALL'")
+    accounts.db.commit()
 
 #IDEA: Function searches the tables for a specific file under the user. 
 def file_search(f, u)->int:

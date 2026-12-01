@@ -1,6 +1,5 @@
 import sqlite3
 import bcrypt
-import files
 
 AccountLim = 2
 FileLimit = 3
@@ -18,6 +17,8 @@ info_tables = [
         file_content       TEXT NOT NULL,
         file_id            INT PRIMARY KEY,
         file_scores        DOUBLE,
+        file_error         DOUBLE,
+        file_locked        INTEGER NOT NULL DEFAULT 1,
         file_owner         TEXT DEFAULT 'ALL',
         CONSTRAINT fk_owner
         FOREIGN KEY(file_owner)
@@ -39,13 +40,58 @@ for tables in info_tables:
 
 
 def save_FileInfo(file_path, file_name, file_content, user):
-    if file_name == cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?", (file_name,)).fetchone():
-        print("This file name already exists under some user. Please choose a different file, or rename the file and try again.")
-        return 1
-    cursor.execute("INSERT INTO file_info (file_path, file_name, file_content, file_owner) VALUES(?,?,?,?)", (file_path, file_name, file_content, user))
+    cursor.execute(
+        """INSERT INTO file_info (file_path, file_name, file_content, file_owner, file_scores, file_error) VALUES(?,?,?,?,NULL,NULL)""",
+        (file_path, file_name, file_content, user),
+    )
     cursor.connection.commit()
 
 
+def save_file_scores(file_name, wpm, error_rate):
+    cursor.execute(
+        "UPDATE file_info SET file_scores = ?, file_error = ? WHERE file_name = ?",
+        (wpm, error_rate, file_name),
+    )
+    db.commit()
+    return True
+
+
+def get_user_file_scores(user):
+    return cursor.execute(
+        """SELECT file_name, file_scores, file_error, file_locked, file_owner
+           FROM file_info
+           WHERE file_owner = ? OR file_owner = 'ALL'
+           ORDER BY file_name""",
+        (user,),
+    ).fetchall()
+
+
+def get_accessible_files(user):
+    if user is None:
+        rows = cursor.execute("SELECT file_name FROM file_info WHERE file_owner = 'ALL' ORDER BY file_name").fetchall()
+    else:
+        rows = cursor.execute("""SELECT file_name FROM file_info WHERE file_owner = 'ALL' OR file_owner = ? OR file_locked = 0 ORDER BY file_name""",(user,),).fetchall()
+    return [row[0] for row in rows]
+
+
+def can_access_file(user, file_name):
+    return cursor.execute("""SELECT 1 FROM file_info   
+    WHERE file_name = ?     
+    AND (file_owner = 'ALL' OR file_owner = ? OR (file_locked = 0 AND ? 
+    IS NOT NULL))""",(file_name, user, user),
+    ).fetchone() is not None
+
+
+def set_file_locked(file_name, user, locked):
+    cursor.execute(
+        """UPDATE file_info SET file_locked = ?
+           WHERE file_name = ? AND file_owner = ?""",
+        (int(locked), file_name, user),
+    )
+    if cursor.rowcount != 1:
+        return False
+    db.commit()
+    return True
 
 
 def delUser(u) -> int:
