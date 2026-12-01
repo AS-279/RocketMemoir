@@ -34,7 +34,7 @@ cursor = db.cursor()
 
 for tables in info_tables:
     cursor.execute(tables)
-#Curr_accounts = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
 
 
 

@@ -13,8 +13,9 @@ def PublicFiles():
     global folder_path
     guestfiles = folder_path.glob('g_*.txt')
     for file in guestfiles:
-        Exists = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?",(file.stem,)).fetchall()
-        if bool(Exists):
+
+        if Check_Exists(file.stem):
+            print("File already exists")
             continue
 
         if file.stat().st_size >= FILE_SIZELIMIT:
@@ -26,6 +27,7 @@ def PublicFiles():
         text = " ".join(text.split())
 
         if len(text) < FILE_CONTENTLIMIT:
+            print(f"{file} content size is too small.")
             continue
 
         accounts.save_FileInfo(str(folder_path), file.stem, text, "ALL")
@@ -63,11 +65,13 @@ def pickRandomExerpt(content, PassageLength):
     return excerpt
     
 
-def readfilepath():
-    pass
+def Check_Exists(file_name):
+    check = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?", (file_name,)).fetchall()
+    return bool(check)
+    
 
 
-#IDEA: Function searches the tables for all files under the user. 
+#IDEA: Function searches the tables for a specific file under the user. 
 def file_search(f, u)->int:
     file_owner = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_owner = ? AND file_name = ?", (u,f)).fetchall()
     if bool(file_owner):
