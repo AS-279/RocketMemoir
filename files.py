@@ -34,7 +34,7 @@ def PublicFiles():
             
 
     pub_files = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_owner = 'ALL'").fetchall()
-    return pub_files
+    return [file[0] for file in pub_files]
         
         
 

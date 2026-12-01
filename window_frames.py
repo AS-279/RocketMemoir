@@ -170,7 +170,8 @@ class root(ct.CTk):
             self.accountWin.focus_set()
 
     def Load_SessionFrame(self, file):
-        self.loadedContent = str(accounts.cursor.execute("SELECT file_content FROM file_info WHERE file_name = ?", (file,)).fetchone())
+        content = accounts.cursor.execute("SELECT file_content FROM file_info WHERE file_name = ?", (file,)).fetchone()
+        self.loadedContent = content[0]
         self.switch(Session)
         
 
@@ -352,17 +353,18 @@ class AccountWindow(ct.CTkToplevel):
 class Session(ct.CTkFrame):
     def __init__(self, root):
         super().__init__(root)
-        self.root= root
+        self.root=root
         self.chosenFile = root.loadedContent
         self.Passage = files.pickRandomExerpt(self.chosenFile, files.FILE_CONTENTLIMIT)
         self.startTime = None
         self.timerTicks = None
-        self.keystrokes = []   # (seconds_since_start, keysym)
+        self.keystrokes = []
         self.backspaces = 0
         self.finished = False
 
         header = ct.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", padx=15, pady=(10, 0))
+        
         #needa do a lambda command because switch takes a paramater and without that it will be auto executed 👎🏾
         ct.CTkButton(header, text="Exit", width=100, fg_color="gray40", command= lambda: root.switch(MainFrame)).pack(side="left")
         ct.CTkLabel(header, text=f"Logged in as {root.User}").pack(side="right")
