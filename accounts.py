@@ -24,9 +24,16 @@ info_tables = [
         FOREIGN KEY(file_owner)
         REFERENCES users(username)
         ON DELETE CASCADE
-    );"""  
-]
+    );""",
 
+    """CREATE TABLE IF NOT EXISTS user_file_scores (
+        username   TEXT NOT NULL,
+        file_name  TEXT NOT NULL,
+        wpm        DOUBLE NOT NULL,
+        error_rate DOUBLE NOT NULL,
+        PRIMARY KEY (username, file_name)
+    );"""
+]
 
 
 db = sqlite3.connect("info.db")
@@ -38,7 +45,6 @@ for tables in info_tables:
 
 
 
-
 def save_FileInfo(file_path, file_name, file_content, user):
     cursor.execute(
         """INSERT INTO file_info (file_path, file_name, file_content, file_owner, file_scores, file_error) VALUES(?,?,?,?,NULL,NULL)""",
@@ -47,46 +53,90 @@ def save_FileInfo(file_path, file_name, file_content, user):
     cursor.connection.commit()
 
 
-def save_file_scores(file_name, wpm, error_rate):
+def saveScores(username, file_name, wpm, error_rate):
+    file_exists = cursor.execute(
+        "SELECT 1 FROM file_info WHERE file_name = ?",
+        (file_name,),
+    ).fetchone()
+    if file_exists is None:
+        return -1
+
+    existing_score = cursor.execute(
+        """SELECT wpm FROM user_file_scores
+           WHERE username = ? AND file_name = ?""",
+        (username, file_name),
+    ).fetchone()
+    if existing_score is not None and wpm <= existing_score[0]:
+        return 1  # Score not saved because it is not higher than the existing score
+
     cursor.execute(
-        "UPDATE file_info SET file_scores = ?, file_error = ? WHERE file_name = ?",
-        (wpm, error_rate, file_name),
+        """INSERT INTO user_file_scores (username, file_name, wpm, error_rate)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT (username, file_name)
+           DO UPDATE SET wpm = excluded.wpm, error_rate = excluded.error_rate""",
+        (username, file_name, wpm, error_rate),
     )
     db.commit()
-    return True
+    return 0
 
 
-def get_user_file_scores(user):
+def getFileScores(user):
     return cursor.execute(
-        """SELECT file_name, file_scores, file_error, file_locked, file_owner
+        """SELECT file_info.file_name, user_file_scores.wpm,
+                  user_file_scores.error_rate, file_info.file_locked,
+                  file_info.file_owner
            FROM file_info
-           WHERE file_owner = ? OR file_owner = 'ALL'
-           ORDER BY file_name""",
-        (user,),
+           LEFT JOIN user_file_scores
+             ON user_file_scores.file_name = file_info.file_name
+            AND user_file_scores.username = ?
+           WHERE file_info.file_owner = ? OR file_info.file_owner = 'ALL'
+           ORDER BY file_info.file_name""",
+        (user, user),
     ).fetchall()
 
 
-def get_accessible_files(user):
+def getAccessibleFileScores(user):
     if user is None:
-        rows = cursor.execute("SELECT file_name FROM file_info WHERE file_owner = 'ALL' ORDER BY file_name").fetchall()
-    else:
-        rows = cursor.execute("""SELECT file_name FROM file_info WHERE file_owner = 'ALL' OR file_owner = ? OR file_locked = 0 ORDER BY file_name""",(user,),).fetchall()
-    return [row[0] for row in rows]
+        return cursor.execute(
+            """SELECT file_info.file_name, user_file_scores.wpm,
+                      user_file_scores.error_rate
+               FROM file_info
+               LEFT JOIN user_file_scores
+                 ON user_file_scores.file_name = file_info.file_name
+                AND user_file_scores.username = ?
+               WHERE file_info.file_owner = 'ALL'
+               ORDER BY file_info.file_name""",
+            (user,),
+        ).fetchall()
+
+    return cursor.execute(
+        """SELECT file_info.file_name, user_file_scores.wpm,
+                  user_file_scores.error_rate
+           FROM file_info
+           LEFT JOIN user_file_scores
+             ON user_file_scores.file_name = file_info.file_name
+            AND user_file_scores.username = ?
+           WHERE file_info.file_owner = 'ALL'
+              OR file_info.file_owner = ?
+              OR file_info.file_locked = 0
+           ORDER BY file_info.file_name""",
+        (user, user),
+    ).fetchall()
 
 
-def can_access_file(user, file_name):
+def IF_CanAccessfile(user, file_name):
     return cursor.execute("""SELECT 1 FROM file_info   
     WHERE file_name = ?     
     AND (file_owner = 'ALL' OR file_owner = ? OR (file_locked = 0 AND ? 
-    IS NOT NULL))""",(file_name, user, user),
+    IS NOT NULL))""",(file_name, user, user)
     ).fetchone() is not None
 
 
-def set_file_locked(file_name, user, locked):
+def LockFile(file_name, user, locked):
     cursor.execute(
         """UPDATE file_info SET file_locked = ?
            WHERE file_name = ? AND file_owner = ?""",
-        (int(locked), file_name, user),
+        (int(locked), file_name, user)
     )
     if cursor.rowcount != 1:
         return False
@@ -95,10 +145,18 @@ def set_file_locked(file_name, user, locked):
 
 
 def delUser(u) -> int:
-        cursor.execute("DELETE FROM users WHERE username = ?", (u,))
-        cursor.execute("DELETE FROM file_info WHERE file_owner = ?", (u,))
-        cursor.connection.commit()
-        return 0
+    cursor.execute(
+        """DELETE FROM user_file_scores
+           WHERE username = ?
+              OR file_name IN (
+                  SELECT file_name FROM file_info WHERE file_owner = ?
+              )""",
+        (u, u),
+    )
+    cursor.execute("DELETE FROM users WHERE username = ?", (u,))
+    cursor.execute("DELETE FROM file_info WHERE file_owner = ?", (u,))
+    cursor.connection.commit()
+    return 0
 
 
 def reg_att(u,p)->int:

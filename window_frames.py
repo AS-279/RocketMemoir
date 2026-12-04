@@ -8,12 +8,13 @@ ct.set_appearance_mode("System")
 ct.set_default_color_theme("green")
 color_list = ["#13cb19", "#7f0fa8", "#f29ef7", "#0baff9", "#851933", "#d6d0ea", "#ec1364"]
 
-#----Repetitive Design Elemenmts.
+#----Repetitive Design Elemenmts. L/D depedning on system theme.
 RADIUS       = 10
-SURFACE      = ("gray92", "gray17")    # cards / list containers
-ROW_BG       = ("gray86", "gray23")    # rows and secondary buttons
+SURFACE      = ("gray92", "gray17") 
+ROW_BG       = ("gray86", "gray23")  
 ROW_HOVER    = ("gray78", "gray29")
 TEXT         = ("gray10", "gray92")
+#For unavailable options
 MUTED        = ("gray40", "gray65")
 BORDER       = ("gray70", "gray32")
 DANGER       = "#D9534F"
@@ -34,7 +35,6 @@ def font(size=14, weight="normal"):
 
 
 #----Frames
-
 class login_frame(ct.CTkFrame):
     def __init__(self, root, current_usr, loginCommand, logoutCommand, openAccountCommand):
         super().__init__(root, fg_color="transparent")
@@ -42,14 +42,10 @@ class login_frame(ct.CTkFrame):
         self.logoutCommand = logoutCommand
         self.openAccountCommand = openAccountCommand
 
-
         self.userLabel = ct.CTkLabel(self, text="Hello Guest!", text_color=MUTED, font=font(13))
-        self.AccountButton = ct.CTkButton(self, width=90, height=30, corner_radius=RADIUS,
-                                          command=self.openAccountCommand, **SECONDARY_BTN)
-        self.loginButton = ct.CTkButton(self, width=80, height=30, corner_radius=RADIUS,
-                                        text="Login", command=self.loginCommand)
-        self.logoutButton = ct.CTkButton(self, width=80, height=30, corner_radius=RADIUS,
-                                         text="Logout", command=self.logoutCommand, **DANGER_BTN)
+        self.AccountButton = ct.CTkButton(self, width=90, height=30, corner_radius=RADIUS, command=self.openAccountCommand, **SECONDARY_BTN)
+        self.loginButton = ct.CTkButton(self, width=80, height=30,text="Login", command=self.loginCommand)
+        self.logoutButton = ct.CTkButton(self, width=80, height=30, corner_radius=RADIUS, text="Logout", command=self.logoutCommand, **DANGER_BTN)
         self.refresh_user(current_usr)
 
     def refresh_user(self, current_usr):
@@ -78,20 +74,30 @@ class MW_fileFrame(ct.CTkScrollableFrame):
     def refresh_files(self, current_files):
         for widget in self.winfo_children():
             widget.destroy()
-
         self.current_Files = current_files
         if not self.current_Files:
             ct.CTkLabel(self, text="No files yet.\nLog in to upload your own.",
                         text_color=MUTED, justify="center").pack(pady=30)
             return
 
-        for file in self.current_Files:
+        for file_name, wpm, error_rate in self.current_Files:
+            row = ct.CTkFrame(self, fg_color=ROW_BG, corner_radius=RADIUS)
+            row.pack(fill="x", pady=4, padx=4)
+            row.grid_columnconfigure(0, weight=1)
+
             file_button = ct.CTkButton(
-                self, text=file, height=38, corner_radius=RADIUS,
-                command=lambda f=str(file): self.openCommand(f),
+                row, text=file_name, height=38, corner_radius=RADIUS,
+                command=lambda f=file_name: self.openCommand(f),
                 **SECONDARY_BTN,
             )
-            file_button.pack(pady=4, padx=8, fill="x")
+            file_button.grid(row=0, column=0, padx=(8, 6), pady=8, sticky="ew")
+
+            if wpm is None or error_rate is None:
+                score_text = "N/A"
+            else:
+                score_text = f"{wpm:.1f} WPM | {error_rate:.1f}% errors"
+            ct.CTkLabel(row, text=score_text, text_color=MUTED, font=font(13)
+                        ).grid(row=0, column=1, padx=(6, 8))
 
 
 class AC_fileFrame(ct.CTkScrollableFrame):
@@ -117,7 +123,7 @@ class AC_fileFrame(ct.CTkScrollableFrame):
                         text_color=MUTED).pack(pady=30)
             return
 
-        for file_name, wpm, error_rate, is_locked, file_owner in self.current_Files:
+        for file_name, wpm, ErrorRate, is_locked, file_owner in self.current_Files:
             row = ct.CTkFrame(self, fg_color=ROW_BG, corner_radius=RADIUS)
             row.pack(fill="x", pady=4, padx=4)
             row.grid_columnconfigure(0, weight=1)
@@ -125,7 +131,7 @@ class AC_fileFrame(ct.CTkScrollableFrame):
             row.grid_columnconfigure(2, minsize=self.LOCK_WIDTH + 10)
 
             file_button = ct.CTkButton(
-                row, text=file_name, height=34, corner_radius=RADIUS - 2,
+                row, text=file_name, height=34,
                 command=lambda f=file_name: self.openCommand(f),
             )
             file_button.grid(row=0, column=0, padx=(8, 6), pady=8, sticky="ew")
@@ -133,7 +139,7 @@ class AC_fileFrame(ct.CTkScrollableFrame):
             if wpm is None:
                 score_text = "N/A"
             else:
-                score_text = f"{wpm:.1f} WPM | {error_rate:.1f}% errors"
+                score_text = f"{wpm:.1f} WPM | {ErrorRate:.1f}% errors"
 
             ct.CTkLabel(row, text=score_text, text_color=MUTED, font=font(13)
                         ).grid(row=0, column=1, padx=6)
@@ -154,17 +160,17 @@ class MainFrame(ct.CTkFrame):
     def __init__(self, root):
         super().__init__(root, fg_color="transparent")
         #Layout
-        self.root = root
+        self.root = root 
+        self.current_Files = root.currentFiles()
         self.grid_columnconfigure((0, 2), weight=1, uniform="side")
         self.grid_columnconfigure(1, weight=0)
         self.grid_rowconfigure(0, weight=0)
         self.grid_rowconfigure(1, weight=1)
-        self.current_Files = root.currentFiles()
-
+       
+        root.title("Rocket Memoir")
         self.logFrame = None
         self.fileFrame = None
 
-        root.title("Rocket Memoir")
 
         # Title block
         titleBlock = ct.CTkFrame(self, fg_color="transparent")
@@ -175,7 +181,7 @@ class MainFrame(ct.CTkFrame):
                     font=("Helvetica", 32, "bold")
                     )
         self.titleFocus.pack()
-        ct.CTkLabel(titleBlock, text="Pick a file to start a typing session",
+        ct.CTkLabel(titleBlock, text="Pick a file to start a typing session, or log in to upload your own!",
                     text_color=MUTED, font=font(13)).pack(pady=(2, 0))
 
         self.logFrame = login_frame(self, current_usr=root.User, loginCommand=root.open_LogWindow, logoutCommand=root.logout, openAccountCommand=root.open_AccountWindow)
@@ -190,9 +196,8 @@ class MainFrame(ct.CTkFrame):
         self.logFrame.refresh_user(self.root.User)
 
     
-
-
 #-----------Windows
+#--Main Window //"Host Window"
 class root(ct.CTk):
     def __init__(self):
         super().__init__()
@@ -217,9 +222,7 @@ class root(ct.CTk):
         self.switch(MainFrame) 
         self.protocol('WM_DELETE_WINDOW', self.on_closing) 
 
-
     def on_closing(self):
-        files.clear_pubFiles()
         if self.User is not None:
             print("User Login Detected")
             print(self.User)
@@ -250,7 +253,8 @@ class root(ct.CTk):
             self.accountWin.focus_set()
 
     def Load_SessionFrame(self, file):
-        if not accounts.can_access_file(self.User, file):
+        #currently not used since locked files aren't displayed to other users at all
+        if not accounts.IF_CanAccessfile(self.User, file):
             mb(title="Access Denied", message="You do not have access to this file.", icon="error")
             return
 
@@ -262,15 +266,12 @@ class root(ct.CTk):
                 windows.destroy()
         self.switch(Session)
         
-
     def refreshMF(self):
         if isinstance(self.current_scene, MainFrame):
             self.current_scene.refresh_data()
         
-            
-
     def currentFiles(self):
-        return accounts.get_accessible_files(self.User)
+        return accounts.getAccessibleFileScores(self.User)
 
     def usr_state(self, usr_name):
         self.User = usr_name
@@ -283,7 +284,6 @@ class root(ct.CTk):
         self.refreshMF()
 
 
-
 #--Login Window
 #All the Logic on the window that pops up when you attempt login
 class Login(ct.CTkToplevel):
@@ -292,11 +292,11 @@ class Login(ct.CTkToplevel):
         self.pushback = pushback
         
         self.title("Login")
-        self.geometry("300x360")
+        self.geometry("300x400")
         self.minsize(300, 360)
 
-        #Heading
-        self.bar = ct.CTkLabel(self, text="Welcome back", font=font(22, "bold"))
+        #Topbar
+        self.bar = ct.CTkLabel(self, text="Welcome", font=font(22, "bold"))
         self.bar.pack(pady=(28, 2))
         ct.CTkLabel(self, text="Log in or create an account", text_color=MUTED,
                     font=font(13)).pack(pady=(0, 18))
@@ -307,7 +307,7 @@ class Login(ct.CTkToplevel):
         self.pw_entry = ct.CTkEntry(self, placeholder_text="Password...", show="*", width=220, height=38, corner_radius=RADIUS)
         self.pw_entry.pack(pady=6)
 
-        #LOG/REG Button Display (Login is the primary action, Register is secondary)
+        #LOG/REG Button Display
         self.button_login = ct.CTkButton(self, text="Login", width=220, height=38, corner_radius=RADIUS, command=self.authentication)
         self.button_login.pack(pady=(16, 6))
         self.register_b = ct.CTkButton(self, text="Register", width=220, height=38, corner_radius=RADIUS,
@@ -340,7 +340,7 @@ class Login(ct.CTkToplevel):
         if accounts.attempt_login(user,pw):
             self.curstate.configure(text="Login Success!", text_color=SUCCESS_TXT)
             self.pushback(user)
-            self.after(850, self.destroy)
+            self.after(550, self.destroy)
             
         else:
             self.curstate.configure(text="Uh no, something went wrong with logging in.\nTry again?", text_color=ERROR_TXT)
@@ -358,7 +358,7 @@ class AccountWindow(ct.CTkToplevel):
         self.pushback1 = pushback1
         self.pushback2 = pushback2
         self.User = user
-        self.current_Files = accounts.get_user_file_scores(user)
+        self.current_Files = accounts.getFileScores(self.User)
 
         self.MFF = root.refreshMF
         self.ACfileFrame = None
@@ -404,6 +404,10 @@ class AccountWindow(ct.CTkToplevel):
 
         result = files.file_search(file_name, self.User)
         if result == 0:
+            accounts.cursor.execute(
+                "DELETE FROM user_file_scores WHERE file_name = ?",
+                (file_name,),
+            )
             accounts.cursor.execute("DELETE FROM file_info WHERE file_name = ? AND file_owner = ?", (file_name, self.User))
             accounts.db.commit()
             mb(title="File Deleted", message=f"File '{file_name}' has been deleted.", icon="info")
@@ -417,9 +421,8 @@ class AccountWindow(ct.CTkToplevel):
         if self.ACfileFrame is not None:
             self.ACfileFrame.destroy()
         if self.buttonBar is not None:
-            self.buttonBar.destroy()   # also removes the buttons inside it
+            self.buttonBar.destroy() 
 
-        # Action bar is packed first (at the bottom) so it never gets squeezed out
         self.buttonBar = ct.CTkFrame(self, fg_color="transparent")
         self.buttonBar.pack(side="bottom", fill="x", padx=14, pady=(0, 14))
 
@@ -443,11 +446,11 @@ class AccountWindow(ct.CTkToplevel):
 
     def refresh_data(self):
         self.MFF()
-        self.current_Files = accounts.get_user_file_scores(self.User)
+        self.current_Files = accounts.getFileScores(self.User)
         self.ACfileFrame.refresh_files(self.current_Files)
 
     def toggle_file_lock(self, file_name, locked):
-        if not accounts.set_file_locked(file_name, self.User, locked):
+        if not accounts.LockFile(file_name, self.User, locked):
             mb(
                 title="Access Update Failed",
                 message="Only the owner can change access to this file.",
@@ -471,8 +474,8 @@ class AccountWindow(ct.CTkToplevel):
 
 #-- Session Frame
 class Session(ct.CTkFrame):
-    #for presentation. Default 30
-    SESSION_SECONDS = 10
+    #for presentation. Default 60
+    SESSION_SECONDS = 60
     def __init__(self, root):
         super().__init__(root, fg_color="transparent")
         self.root = root
@@ -491,6 +494,7 @@ class Session(ct.CTkFrame):
         header.pack(fill="x", padx=20, pady=(6, 0))
         ct.CTkButton(header, text="Exit", width=90, height=32, corner_radius=RADIUS,
                      command=self.exit_session, **OUTLINE_BTN).pack(side="left")
+        
         self.user_label = root.User if root.User is not None else "Guest"
         ct.CTkLabel(header, text=f"Logged in as {self.user_label}", text_color=MUTED,
                     font=font(13)).pack(side="right")
@@ -520,6 +524,7 @@ class Session(ct.CTkFrame):
                                         corner_radius=RADIUS, font=font(15, "bold"),
                                         command=self.start_countdown)
         self.startButton.pack(pady=10)
+
     #count backspaces unless session was already finished or hasnt even started yet 
     def backspaceEvent(self, event):
         if self.startTime is None or self.finished:
@@ -528,11 +533,12 @@ class Session(ct.CTkFrame):
             self.backspaces += 1
 
     def start_countdown(self):
-        self.startButton.configure(state="disabled")
+        self.startButton.configure(text="Start", state="disabled")
         self.timer.configure(text=f"Starting in {self.countdown_remaining}...")
         self.countdownState = self.after(1000, self.countdown_tick)
 
     def countdown_tick(self):
+        self.countdownState = None
         self.countdown_remaining -= 1
         if self.countdown_remaining > 0:
             self.timer.configure(text=f"Starting in {self.countdown_remaining}...")
@@ -547,6 +553,7 @@ class Session(ct.CTkFrame):
 
     #needed to update the timer adequately
     def tick(self):
+        self.timerTicks = None
         if self.startTime is None or self.finished:
             return
 
@@ -559,8 +566,6 @@ class Session(ct.CTkFrame):
         self.timer.configure(text=f"{remaining:.1f}s remaining")
         self.progress.set(remaining / self.SESSION_SECONDS)
         self.timerTicks = self.after(100, self.tick)
-
-
 
 
 
@@ -578,27 +583,58 @@ class Session(ct.CTkFrame):
 
         errors += max(0, typed_chars - len(self.Passage))
         errors += self.backspaces
+
         elapsed_minutes = min(elapsed, self.SESSION_SECONDS) / 60
-         
+        
         if elapsed_minutes:
             wpm = typed_chars / 5 / elapsed_minutes   
         else:
             wpm = 0
-        error_rate = errors / typed_chars * 100 if typed_chars else 0
+        ErrorRate = errors / typed_chars * 100 if typed_chars else 0
+        ErrorRate = min(ErrorRate, 100)  # Capped error rate so no 444% errors.
 
         self.timer.configure(text="Time's up!")
-        self.result.configure(text=f"Result: {wpm:.1f} WPM | Error rate: {error_rate:.1f}%", text_color=TEXT)
+        self.result.configure(text=f"Result: {wpm:.1f} WPM | Error rate: {ErrorRate:.1f}%", text_color=TEXT)
+        self.startButton.configure(
+            text="Retry",
+            command=self.retry_session,
+            state="normal",
+        )
+
         if self.root.User is not None:
-            if accounts.save_file_scores(self.root.loadedFile, wpm, error_rate):
-                self.result.configure(
-                    text=f"Result: {wpm:.1f} WPM | Error rate: {error_rate:.1f}% | Saved"
-                )
+            result = accounts.saveScores(
+                self.root.User,
+                self.root.loadedFile,
+                wpm,
+                ErrorRate,
+            )
+            if result == 1:
+                self.result.configure(text=f"Result: Score was not higher than the existing score. Score not saved. | {wpm:.1f} WPM | Error rate: {ErrorRate:.1f}%")
+            elif result == 0:
+                self.result.configure(text=f"Result: {wpm:.1f} WPM | Error rate: {ErrorRate:.1f}% | Saved")
             else:
-                mb(
-                    title="Score Not Saved",
-                    message="The selected file could not be found, so the score was not saved.",
-                    icon="error",
-                )
+                mb( title="Score Not Saved", message="Some error occurred while saving the score.", icon="error",)
+
+    def retry_session(self):
+        self.finished = False
+        self.startTime = None
+        self.timerTicks = None
+        self.countdownState = None
+        self.countdown_remaining = 3
+        self.backspaces = 0
+
+        self.box.configure(state="normal")
+        self.box.delete("1.0", "end")
+        self.box.configure(state="disabled")
+        self.progress.set(1)
+        self.result.configure(text="", text_color=MUTED)
+        self.timer.configure(text="Press Start when you're ready.")
+        self.startButton.configure(
+            text="Start",
+            command=self.start_countdown,
+            state="normal",
+        )
+        self.start_countdown()
 
     def exit_session(self):
         if self.countdownState is not None:

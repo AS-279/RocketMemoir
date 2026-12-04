@@ -4,7 +4,7 @@ import random
 from tkinter import filedialog
 file_limit = 3
 folder_path = Path('FL')
-FILE_SIZELIMIT = 2000
+FILE_SIZELIMIT = 2000*10
 FILE_CONTENTLIMIT = 60
 
 
@@ -13,13 +13,8 @@ def PublicFiles():
     global folder_path
     guestfiles = folder_path.glob('g_*.txt')
     for file in guestfiles:
-
-        if Check_Exists(file.stem):
-            print("File already exists")
-            continue
-
         if file.stat().st_size >= FILE_SIZELIMIT:
-            print(f"{file} exceeds size limit of 20 kilobytes")
+            print(f"{file} exceeds size limit of {FILE_SIZELIMIT // 1024} kilobytes")
             continue
         
         rawBytes = file.read_bytes()
@@ -30,9 +25,27 @@ def PublicFiles():
             print(f"{file} content size is too small.")
             continue
 
+        existing = accounts.cursor.execute(
+            "SELECT file_owner FROM file_info WHERE file_name = ?",
+            (file.stem,),
+        ).fetchone()
+
+        #So public files can be updated if someone changes the content of them, As of right now user files are SOL tho and must be deleted lol
+        if existing and existing[0] == "ALL":
+            accounts.cursor.execute(
+                """UPDATE file_info
+                   SET file_path = ?, file_content = ?
+                   WHERE file_name = ? AND file_owner = 'ALL'""",
+                (str(folder_path), text, file.stem),
+            )
+            accounts.db.commit()
+            continue
+        if existing:
+            print("File already exists")
+            continue
+
         accounts.save_FileInfo(str(folder_path), file.stem, text, "ALL")
             
-
     pub_files = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_owner = 'ALL'").fetchall()
     return [file[0] for file in pub_files]
         
@@ -70,6 +83,12 @@ def Check_Exists(file_name):
     return bool(check)
     
 def clear_pubFiles():
+    accounts.cursor.execute(
+        """DELETE FROM user_file_scores
+           WHERE file_name IN (
+               SELECT file_name FROM file_info WHERE file_owner = 'ALL'
+           )"""
+    )
     accounts.cursor.execute("DELETE FROM file_info WHERE file_owner = 'ALL'")
     accounts.db.commit()
 
