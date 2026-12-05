@@ -209,6 +209,7 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 *.pyc
+*.7z
 
 # Ruff stuff:
 .ruff_cache/
