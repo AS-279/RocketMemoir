@@ -51,7 +51,7 @@ def PublicFiles():
         
         
 
-
+#extrapolate file info from the file path and return the content of the file if it meets the size and content requirements.
 def extrap_file_info(file_path):
 
     path=Path(file_path)
@@ -81,7 +81,9 @@ def pickRandomExerpt(content, PassageLength):
 def Check_Exists(file_name):
     check = accounts.cursor.execute("SELECT file_name FROM file_info WHERE file_name = ?", (file_name,)).fetchall()
     return bool(check)
-    
+
+
+#reset public files incase one of them got deleted or updated.
 def clear_pubFiles():
     accounts.cursor.execute(
         """DELETE FROM user_file_scores
@@ -91,6 +93,8 @@ def clear_pubFiles():
     )
     accounts.cursor.execute("DELETE FROM file_info WHERE file_owner = 'ALL'")
     accounts.db.commit()
+
+
 
 #IDEA: Function searches the tables for a specific file under the user. 
 def file_search(f, u)->int:

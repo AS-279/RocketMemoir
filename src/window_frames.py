@@ -486,7 +486,6 @@ class Session(ct.CTkFrame):
         self.countdownState = None
         self.countdown_remaining = 3
         self.finished = False
-        self.backspaces = 0
        
 
         #Title middle, EXIT left, User on the right.
@@ -510,7 +509,6 @@ class Session(ct.CTkFrame):
             corner_radius=RADIUS, border_width=1, border_color=BORDER, wrap="word")
         self.box.pack(fill="x", padx=20, pady=10)
 
-        self.box.bind("<BackSpace>", self.backspaceEvent)
         # Timer + progress bar
         self.timer = ct.CTkLabel(self, text="Press Start when you're ready.", font=font(16, "bold"))
         self.timer.pack(pady=(8, 4))
@@ -524,13 +522,6 @@ class Session(ct.CTkFrame):
                                         corner_radius=RADIUS, font=font(15, "bold"),
                                         command=self.start_countdown)
         self.startButton.pack(pady=10)
-
-    #count backspaces unless session was already finished or hasnt even started yet 
-    def backspaceEvent(self, event):
-        if self.startTime is None or self.finished:
-            return
-        if self.box.get("1.0", "end-1c"):
-            self.backspaces += 1
 
     def start_countdown(self):
         self.startButton.configure(text="Start", state="disabled")
@@ -567,6 +558,18 @@ class Session(ct.CTkFrame):
         self.progress.set(remaining / self.SESSION_SECONDS)
         self.timerTicks = self.after(100, self.tick)
 
+    def ErrorCalc(self, typed_text, passage):
+        previous_row = list(range(len(passage) + 1))
+        for row_index, typed_char in enumerate(typed_text, start=1):
+            current_row = [row_index]
+            for column_index, expected_char in enumerate(passage, start=1):
+                current_row.append(min(
+                    current_row[-1] + 1,
+                    previous_row[column_index] + 1,
+                    previous_row[column_index - 1] + (typed_char != expected_char),
+                ))
+            previous_row = current_row
+        return min(previous_row)
 
 
     def finish_session(self, elapsed):
@@ -577,12 +580,7 @@ class Session(ct.CTkFrame):
 
         typed_text = self.box.get("1.0", "end-1c")
         typed_chars = len(typed_text)
-        expected_text = self.Passage[:typed_chars]
-        #zip iterates over each element (letter) in typedtext and expected text, comparing them together to check whether they are the same.
-        errors = sum(typed_char != expected_char for typed_char, expected_char in zip(typed_text, expected_text))
-
-        errors += max(0, typed_chars - len(self.Passage))
-        errors += self.backspaces
+        errors = self.ErrorCalc(typed_text, self.Passage)
 
         elapsed_minutes = min(elapsed, self.SESSION_SECONDS) / 60
         
@@ -621,7 +619,6 @@ class Session(ct.CTkFrame):
         self.timerTicks = None
         self.countdownState = None
         self.countdown_remaining = 3
-        self.backspaces = 0
 
         self.box.configure(state="normal")
         self.box.delete("1.0", "end")
