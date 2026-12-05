@@ -1,0 +1,2 @@
+The examples also demonstrate the practical role of threshold calibration in the human-facing interpretation
+layer. Although the model produces a probability for every compatible output, presenting only labels that exceed their validation-derived thresholds substantially reduces visual and interpretative clutter. Thus, the figure represents a sparse human-readable view of a substantially higher-dimensional NALU output space, rather than the complete probability vector.

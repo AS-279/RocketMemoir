@@ -2,11 +2,13 @@
 *.db
 *.json
 
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
+*.pyc
 *.py[codz]
 *$py.class
-
+.pyc
 # C extensions
 *.so
 
@@ -206,6 +208,8 @@ cython_debug/
 .vscode/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
+*.pyc
+*.7z
 
 # Ruff stuff:
 .ruff_cache/
@@ -222,5 +226,5 @@ __marimo__/
 .streamlit/secrets.toml
 wajt.py
 info.db
-www.py
-ig.py
+etcetc.py
+whyyy.py
